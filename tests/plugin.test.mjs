@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const P = path.join(ROOT, "plugin", "internal-study");
+const P = path.join(ROOT, "plugin", "players-study");
 const S = path.join(P, "skills", "study");
 const read = (p) => fs.readFileSync(p, "utf8");
 const json = (p) => JSON.parse(read(p));
@@ -63,11 +63,39 @@ function prefix() {
   return `mcp__plugin_${name}_${servers[0]}__`;
 }
 
-test("두 manifest 의 판이 같다", () => {
-  const a = json(path.join(P, ".claude-plugin", "plugin.json")).version;
-  const b = json(path.join(P, ".codex-plugin", "plugin.json")).version;
-  assert.equal(a, b);
-  assert.match(a, /^\d+\.\d+\.\d+$/);
+test("Claude Code 판만 있다 — Codex 파일이 없고 판은 x.y.z 꼴", () => {
+  assert.ok(!fs.existsSync(path.join(P, ".codex-plugin")), ".codex-plugin 이 있습니다");
+  assert.ok(!fs.existsSync(path.join(ROOT, ".agents")), ".agents 가 있습니다");
+  assert.match(json(path.join(P, ".claude-plugin", "plugin.json")).version, /^\d+\.\d+\.\d+$/);
+  const skill = read(path.join(S, "SKILL.md"));
+  assert.ok(!/codex|\$study/i.test(skill), "SKILL.md 에 Codex 호출 안내가 있습니다");
+});
+
+test("이름 — 마켓플레이스 players-plugins, 플러그인 players-study, 도구 앞부분 mcp__plugin_players-study_archive__", () => {
+  const market = json(path.join(ROOT, ".claude-plugin", "marketplace.json"));
+  assert.equal(market.name, "players-plugins");
+  assert.equal(market.plugins.length, 1);
+  assert.equal(market.plugins[0].name, "players-study");
+  assert.equal(path.resolve(ROOT, market.plugins[0].source), P);
+  assert.equal(json(path.join(P, ".claude-plugin", "plugin.json")).name, "players-study");
+  assert.equal(prefix(), "mcp__plugin_players-study_archive__");
+  const skill = read(path.join(S, "SKILL.md"));
+  assert.ok(frontmatter(skill).includes("/players-study:study"), "description 에 호출명 /players-study:study 가 없습니다");
+});
+
+test("설정 두 칸 — 서버 주소(기본 players_study MCP)와 토큰(가림·필수)이 MCP 연결에 들어간다", () => {
+  const cfg = json(path.join(P, ".claude-plugin", "plugin.json")).userConfig;
+  assert.deepEqual(Object.keys(cfg).sort(), ["api_token", "server_url"]);
+  assert.equal(cfg.server_url.default, "https://kuntae802.mooo.com/players_study/mcp");
+  assert.equal(cfg.server_url.required, true);
+  assert.equal(cfg.api_token.sensitive, true);
+  assert.equal(cfg.api_token.required, true);
+  assert.equal(cfg.api_token.default, undefined, "토큰에 기본값이 있습니다");
+  assert.ok(cfg.api_token.description.includes("내 설정"), "토큰 설명에 발급 위치(내 설정)가 없습니다");
+  const server = json(path.join(P, ".mcp.json")).mcpServers.archive;
+  assert.equal(server.type, "http");
+  assert.equal(server.url, "${user_config.server_url}");
+  assert.equal(server.headers.Authorization, "Bearer ${user_config.api_token}");
 });
 
 test("허용 도구 칸 = 읽기 8 + study_* 8, 플러그인 연결 이름 꼴", () => {
@@ -83,7 +111,10 @@ test("허용 hook 은 같은 16개 도구에만 걸리고 allow 를 낸다", () 
   const BLOCKED = ["create_item", "submit_generated", "submit_outline", "submit_translation", "get_refine_brief", "get_translation_part",
     "get_outline_brief", "get_translation_brief"];
   for (const t of BLOCKED) assert.ok(!re.test(prefix() + t), `${t} 까지 허용합니다`);
-  assert.ok(!re.test("mcp__internal-study__study_record"), "플러그인 밖 연결까지 허용합니다");
+  // 한 세션에 같이 보일 수 있는 다른 아카이브 연결(lab 플러그인·개발 연결·직접 붙인 연결)은 허용하지 않는다
+  for (const other of ["mcp__plugin_other-archive_archive__", "mcp__other-archive__", "mcp__players-study__"]) {
+    assert.ok(!re.test(other + "study_record"), `다른 연결 ${other} 까지 허용합니다`);
+  }
   assert.ok(fm.includes("PreToolUse:"));
   assert.ok(fm.includes("command: printf"));
   const out = hookOutput(fm).hookSpecificOutput;
@@ -93,7 +124,7 @@ test("허용 hook 은 같은 16개 도구에만 걸리고 allow 를 낸다", () 
 
 test("스킬 문서가 부르는 study_* 는 허용 칸의 8개뿐이고 8개 모두 문서에 나온다", () => {
   const body = SKILL_FILES.map((f) => read(path.join(S, f))).join("\n");
-  // 앞에 글자·밑줄·붙임표가 붙은 것(`internal-study_archive`·`internal_study`)은 도구 이름이 아니다
+  // 앞에 글자·밑줄·붙임표가 붙은 것(`players-study_archive`·`players_study`)은 도구 이름이 아니다
   const used = new Set(body.match(/(?<![\w-])study_[a-z_]+/g) ?? []);
   for (const t of used) assert.ok(STUDY_TOOLS.includes(t), `허용 칸에 없는 도구: ${t}`);
   for (const t of STUDY_TOOLS) assert.ok(used.has(t), `문서에 안 나오는 도구: ${t}`);
@@ -120,6 +151,44 @@ test("마이페이지가 복사해 주는 문장 꼴이 트리거에 있다", ()
   assert.ok(frontmatter(skill).includes("'<과정 이름> 이어서 공부하자'"));
   assert.ok(skill.includes("「<과정 이름> 이어서 공부하자」"));
   assert.ok(skill.includes("「<폴더 제목> 이어서 공부하자」"));
+});
+
+test("players_study 발동 문장이 트리거에 있고, 기존 '이어서 공부하자'류도 남아 있다", () => {
+  const skill = read(path.join(S, "SKILL.md"));
+  const fm = frontmatter(skill);
+  for (const s of ["'players_study로 공부하자'", "'players_study 이어서 공부하자'", "'<과정 이름> 공부하자'", "'이어서 공부하자'"]) {
+    assert.ok(fm.includes(s), `description 에 없는 발동 문장: ${s}`);
+  }
+  // 'players_study' 는 과정 이름이 아니라 떼고 읽는다 — 과정 이름 없는 「공부하자」도 갈래가 있다
+  assert.ok(skill.includes("\"players_study로\"·\"players_study\"는 이 아카이브를 부르는 말이지 과정 이름이 아니다"));
+  assert.ok(skill.includes("**「이어서 공부하자」·「공부하자」(과정 이름 없이):**"));
+});
+
+test("자기 도구 앞부분만 쓴다 — 다른 아카이브 연결이 같이 보여도 부르지 않는다", () => {
+  // lab 플러그인(internal-study)·개발 연결이 한 세션에 같이 보이면, 끝 이름으로 찾던 옛 규칙은 엉뚱한 서버에 진도·기록을 남긴다
+  const skill = read(path.join(S, "SKILL.md"));
+  assert.ok(skill.includes(`**이 스킬은 자기 도구 앞부분 \`${prefix()}\`로 시작하는 도구만 부른다.**`), "자기 앞부분 규칙 문장이 없습니다");
+  assert.ok(skill.includes("같이 보여도 그 도구는 부르지 않는다"));
+  assert.ok(skill.includes("다른 연결의 도구가 보여도 그것으로 대신 공부하지 않는다"));
+  for (const old of ["**끝 이름으로 찾는다.**", "앞부분은 환경마다 다르다", "다른 이름으로 직접 붙인 연결이면 허용 창이 뜰 수 있다"]) {
+    assert.ok(!skill.includes(old), `옛 '끝 이름으로 찾기' 문구가 남았습니다: ${old}`);
+  }
+  // 스킬 문서에 나오는 도구 앞부분은 자기 것뿐이다(다른 연결은 이름을 들지 않고 말로만 막는다)
+  const SKILL_TEXT = SKILL_FILES.map((f) => read(path.join(S, f))).join("\n");
+  const prefixes = new Set(SKILL_TEXT.match(/mcp__[\w-]+?__/g) ?? []);
+  assert.deepEqual([...prefixes], [prefix()]);
+});
+
+test("스킬 문서에 VCU·lab 소속 표기가 없다 — internal-study 는 예전 진도 파일 이름에만", () => {
+  for (const f of SKILL_FILES) {
+    const t = read(path.join(S, f));
+    assert.ok(!/internal_study|바이브코딩|운영진|vcu|lab\.vibecoding/i.test(t), `${f} 에 VCU·lab 표기가 있습니다`);
+  }
+  const skill = read(path.join(S, "SKILL.md"));
+  const sec = skill.split("\n## ").find((s) => s.startsWith("예전 진도 가져오기"));
+  const outside = skill.replace(sec, "").split("\n").filter((l) => l.includes("internal-study"));
+  assert.equal(outside.length, 0, `예전 진도 가져오기 절 밖에서 internal-study 가 나오는 줄: ${outside.join(" / ")}`);
+  for (const f of ["modes.md", "practice.md"]) assert.ok(!read(path.join(S, f)).includes("internal-study"), `${f} 에 internal-study`);
 });
 
 test("기록 규칙의 핵심 문장이 있다", () => {
@@ -214,4 +283,18 @@ test("한 응답 안의 순서 — 도구는 먼저 다, 답은 맨 끝에 한 �
   const sum = skill.indexOf("이 차시를 두세 줄로 정리한다");
   assert.ok(done > 0 && done < sum, "닫기에서 done 쓰기가 정리 글보다 뒤에 있습니다");
   assert.ok(!practice.includes("바로 넘어가고 `study_set_practice"), "건너뜀 기록이 아직 글 뒤에 진도를 씁니다");
+});
+
+test("README 두 곳 — players-study 설치 줄·토큰 안내가 있고, 공개 저장소에 둘 수 없는 것이 없다", () => {
+  for (const f of [path.join(ROOT, "README.md"), path.join(P, "README.md")]) {
+    const t = read(f);
+    const name = path.relative(ROOT, f);
+    for (const s of ["/plugin marketplace add kuntae802/players-study-plugin", "/plugin install players-study@players-plugins",
+      "**players_study 토큰이 없으면 쓸 수 없다.**", "내 설정"]) {
+      assert.ok(t.includes(s), `${name} 에 없는 문장: ${s}`);
+    }
+    assert.ok(!/[\w.+-]+@[\w-]+\.[\w.]+/.test(t), `${name} 에 이메일 꼴이 있습니다`);
+    assert.ok(!/\/home\/|~\/|\.env\b/.test(t), `${name} 에 내부 경로가 있습니다`);
+    assert.ok(!/vcu|바이브코딩|운영진|lab\.vibecoding|codex/i.test(t), `${name} 에 VCU·lab·Codex 표기가 있습니다`);
+  }
 });

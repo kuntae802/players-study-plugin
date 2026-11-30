@@ -1,0 +1,22 @@
+{
+  "name": "players-study",
+  "version": "0.1.0",
+  "description": "players_study 개인 학습 아카이브 자료로 과외식 공부 — MCP 연결과 진도 기록",
+  "author": { "name": "kuntae802" },
+  "userConfig": {
+    "server_url": {
+      "type": "string",
+      "title": "players_study MCP 주소",
+      "description": "players_study 의 MCP 주소. 기본값 그대로 두면 된다",
+      "default": "https://kuntae802.mooo.com/players_study/mcp",
+      "required": true
+    },
+    "api_token": {
+      "type": "string",
+      "title": "MCP 토큰",
+      "description": "players_study 웹에 로그인 → 내 설정에서 발급한 토큰",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}

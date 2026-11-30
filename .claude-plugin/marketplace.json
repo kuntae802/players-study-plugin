@@ -1,12 +1,12 @@
 {
-  "name": "vcu-internal-plugins",
+  "name": "players-plugins",
   "owner": { "name": "kuntae802" },
-  "description": "바이브코딩대학 운영진 내부 공부 도구 배포 채널.",
+  "description": "players_study 개인 학습 아카이브 플러그인",
   "plugins": [
     {
-      "name": "internal-study",
-      "source": "./plugin/internal-study",
-      "description": "아카이브 자료로 과외식 공부 — MCP 연결·진도 기록",
+      "name": "players-study",
+      "source": "./plugin/players-study",
+      "description": "players_study 자료로 과외식 공부 — MCP 연결·진도 기록",
       "category": "productivity"
     }
   ]
