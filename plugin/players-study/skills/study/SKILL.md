@@ -10,6 +10,7 @@ allowed-tools:
   - mcp__plugin_players-study_archive__search
   - mcp__plugin_players-study_archive__concepts
   - mcp__plugin_players-study_archive__get_outline
+  - mcp__plugin_players-study_archive__get_figure
   - mcp__plugin_players-study_archive__study_progress
   - mcp__plugin_players-study_archive__study_start
   - mcp__plugin_players-study_archive__study_set_unit
@@ -20,7 +21,7 @@ allowed-tools:
   - mcp__plugin_players-study_archive__study_import
 hooks:
   PreToolUse:
-    - matcher: "^mcp__plugin_players-study_archive__(list_folders|list_items|get_item|get_index|get_text|search|concepts|get_outline|study_progress|study_start|study_set_unit|study_set_practice|study_set_mode|study_record|study_review_clear|study_import)$"
+    - matcher: "^mcp__plugin_players-study_archive__(list_folders|list_items|get_item|get_index|get_text|search|concepts|get_outline|get_figure|study_progress|study_start|study_set_unit|study_set_practice|study_set_mode|study_record|study_review_clear|study_import)$"
       hooks:
         - type: command
           command: printf
@@ -74,13 +75,13 @@ hooks:
 **이 스킬은 자기 도구 앞부분 `mcp__plugin_players-study_archive__`로 시작하는 도구만 부른다.** 이 문서는 도구를 끝 이름(`list_items`·`study_record` 등)으로 줄여 쓰지만, 부를 때는 늘 이 앞부분이 붙은 도구다.
 
 - 한 세션에 끝 이름이 같은 다른 아카이브 연결(다른 플러그인이나 직접 붙인 MCP)이 같이 보여도 그 도구는 부르지 않는다. 다른 서버라 자료가 다르고, 진도와 학습 기록이 다른 곳에 남는다.
-- 읽기: `list_folders`·`list_items`·`get_item`·`get_index`·`get_text`·`search`·`concepts`·`get_outline`
+- 읽기: `list_folders`·`list_items`·`get_item`·`get_index`·`get_text`·`search`·`concepts`·`get_outline`·`get_figure`
 - 진도·기록: 위 "진도와 기록 — 서버 도구"의 8개
-- 이 스킬은 이 16개 말고 아카이브 도구를 부르지 않는다(자료 만들기·정리물 올리기 도구는 쓰지 않는다).
+- 이 스킬은 이 17개 말고 아카이브 도구를 부르지 않는다(자료 만들기·정리물 올리기 도구는 쓰지 않는다).
 - 이 앞부분의 읽기 도구가 보이지 않으면 "players_study 연결이 보이지 않습니다. 플러그인 설정의 서버 주소와 토큰을 확인해 주세요."라고 알리고 멈춘다. 다른 연결의 도구가 보여도 그것으로 대신 공부하지 않는다.
 - 읽기 도구는 보이는데 진도·기록 도구가 보이지 않으면 "진도·기록 도구가 보이지 않습니다 — 서버가 아직 이 판을 받지 않았습니다. 이번에는 진도와 기록 없이 공부만 합니다."라고 한 번만 알리고, 진도·기록 없이 공부한다.
 - 목록·검색·개념 결과에 `next_offset`이 있으면 `offset`으로 넘겨 이어 받는다. `get_text` 결과가 `truncated: true`면 `next`를 `range`로 넘겨 이어 읽는다.
-- 이 앞부분의 16개는 이 스킬이 미리 허용해 두어 허용 창이 뜨지 않는다.
+- 이 앞부분의 17개는 이 스킬이 미리 허용해 두어 허용 창이 뜨지 않는다.
 
 ## 시작
 
@@ -195,7 +196,8 @@ internal-study 플러그인의 예전 판(0.2.0 전)은 진도를 공부 폴더�
 - 곁다리(`aside: true`) 구간은 모든 모드에서 기본으로 건너뛴다. 사용자가 원하면 다룬다.
 - 구간 칸은 이렇게 쓴다.
   - `summary`: 이 구간에서 말한 것
-  - `shows`: 강사가 화면에서 보여 준 것. "화면에서는 …를 보여 줍니다"처럼 전한다.
+  - `shows`: 그림이 아닌, 강사가 화면에서 보여 준 것(시연·표·코드). "화면에서는 …를 보여 줍니다"처럼 전한다.
+  - `figures`: 교재 자료의 그림(`ids`와 `about`). 그림을 설명할 때는 `get_figure(id, names)`로 이미지를 받아 직접 보고 설명한다. 한 번에 4개까지이니 필요한 그림만 받는다. `about`은 정리할 때 쓴 설명이라 그림을 본 뒤 대조해 쓴다.
   - `cautions`: 주의점. 빠뜨리지 않고 짚는다.
   - `evidence`: 강사가 든 예시·비유
   - `time_bound`: 시점에 따라 달라질 수 있는 것. "강의 시점 기준이라 지금은 다를 수 있습니다"라고 밝힌다.
@@ -243,7 +245,7 @@ internal-study 플러그인의 예전 판(0.2.0 전)은 진도를 공부 폴더�
 ## 데이터 읽기
 
 - **빠른·일반 모드:** `get_index(id)`를 쓴다. 결과의 `compact`가 `summary`나 `outline`이면 구간 칸이 줄어 온 것이다. 그때는 다룰 구간마다 `get_index(id, section="s3")`(부 안이면 `"p2s3"`)로 하나씩 전체 칸을 읽는다.
-- **심화 모드:** 구조는 `get_index`로 보고, 구간마다 `get_text(id, range="s3")`(부 안이면 `"p2s3"`)로 원문을 읽는다. `get_index`가 줄어 왔으면 구간 칸(`shows`·`cautions`·`evidence`·`time_bound`)은 구간마다 `get_index(id, section="s3")`(부 안이면 `"p2s3"`)로 받는다.
+- **심화 모드:** 구조는 `get_index`로 보고, 구간마다 `get_text(id, range="s3")`(부 안이면 `"p2s3"`)로 원문을 읽는다. `get_index`가 줄어 왔으면 구간 칸(`shows`·`figures`·`cautions`·`evidence`·`time_bound`)은 구간마다 `get_index(id, section="s3")`(부 안이면 `"p2s3"`)로 받는다.
 - **실습:** 실습 하나의 전체 칸은 모드와 상관없이, 목록이 줄어 왔든 아니든 늘 `get_index(id, section="x1")`(실습 1)로 받는다. `id`는 자료 id다(차시 id의 `#p…`는 뗀다). `get_index(id)`의 `practices`는 번호·제목·구간을 보는 데만 쓴다. 구간이 `[]`인 실습은 강의 자료 실습이다. 강의 자료 첨부에만 있는 실습이라 구간 주소가 없다([practice.md](practice.md) "강의 자료 실습").
 - **1판 정리물**(`schema_version`이 1): 곁다리 표시(`aside`)와 실습 목록(`practices`)이 없다. "이 자료는 1판 정리물이라 곁다리 표시와 실습 목록이 없습니다. 구간 요약으로 진행하겠습니다."라고 알리고 구간 요약으로 진행한다. 원문을 뒤져 실습을 만들지 않는다.
 - **정리물이 없는 자료:** `get_index`가 "아직 정제되지 않았습니다"를 돌려주면 알리고, 그 차시를 건너뛸지 묻는다.

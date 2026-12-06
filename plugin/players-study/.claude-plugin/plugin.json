@@ -1,6 +1,6 @@
 {
   "name": "players-study",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "players_study 개인 학습 아카이브 자료로 과외식 공부 — MCP 연결과 진도 기록",
   "author": { "name": "kuntae802" },
   "userConfig": {

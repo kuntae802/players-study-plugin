@@ -11,7 +11,7 @@ const S = path.join(P, "skills", "study");
 const read = (p) => fs.readFileSync(p, "utf8");
 const json = (p) => JSON.parse(read(p));
 
-const READ_TOOLS = ["list_folders", "list_items", "get_item", "get_index", "get_text", "search", "concepts", "get_outline"];
+const READ_TOOLS = ["list_folders", "list_items", "get_item", "get_index", "get_text", "search", "concepts", "get_outline", "get_figure"];
 const STUDY_TOOLS = ["study_progress", "study_start", "study_set_unit", "study_set_practice", "study_set_mode", "study_record", "study_review_clear", "study_import"];
 const ALL = [...READ_TOOLS, ...STUDY_TOOLS];
 const SKILL_FILES = ["SKILL.md", "modes.md", "practice.md"];
@@ -98,13 +98,13 @@ test("설정 두 칸 — 서버 주소(기본 players_study MCP)와 토큰(가�
   assert.equal(server.headers.Authorization, "Bearer ${user_config.api_token}");
 });
 
-test("허용 도구 칸 = 읽기 8 + study_* 8, 플러그인 연결 이름 꼴", () => {
+test("허용 도구 칸 = 읽기 9 + study_* 8, 플러그인 연결 이름 꼴", () => {
   const got = allowedTools(frontmatter(read(path.join(S, "SKILL.md"))));
   assert.equal(new Set(got).size, got.length, "같은 도구가 두 번 있습니다");
   assert.deepEqual([...got].sort(), ALL.map((t) => prefix() + t).sort());
 });
 
-test("허용 hook 은 같은 16개 도구에만 걸리고 allow 를 낸다", () => {
+test("허용 hook 은 같은 17개 도구에만 걸리고 allow 를 낸다", () => {
   const fm = frontmatter(read(path.join(S, "SKILL.md")));
   const re = matcherRegex(fm);
   for (const t of ALL) assert.ok(re.test(prefix() + t), `${t} 가 맞지 않습니다`);

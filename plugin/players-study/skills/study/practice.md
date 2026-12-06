@@ -62,7 +62,7 @@
 
 - **`url`은 사람에게 주는 주소다.** 웹에 로그인한 브라우저에서만 열린다. 너는 이 주소를 직접 받지 않는다(curl·WebFetch 같은 것으로 열지 않는다). 사용자에게 "브라우저에서 열어 받으세요"라고 준다.
 - **재료 내용은 `get_text`로만 읽는다.** `get_text(<자료 id>, range="a<첨부 id>:c0-999")`로 읽고, PDF면 `a<첨부 id>:pg<시작>-<끝>`으로 읽는다(쪽 수는 `get_item`의 `attachments[].pages`). 결과가 `truncated: true`면 `next`를 `range`로 넘겨, `next`가 null이 될 때까지 이어 읽는다.
-- **글로 읽히지 않는 첨부**(zip·코드 묶음·그림 등. `get_item`의 `attachments[].text_status`가 `done`이 아니거나 `get_text`가 오류를 낸다)는 내용을 읽으려 하지 않고 이름만 알린다. `url`이 있으면 브라우저에서 받으시라고 함께 준다.
+- **글로 읽히지 않는 첨부**(zip·코드 묶음·그림 등. 교재 그림은 정리물 구간에 `figures`가 있으면 `get_figure`로 볼 수 있다. `get_item`의 `attachments[].text_status`가 `done`이 아니거나 `get_text`가 오류를 낸다)는 내용을 읽으려 하지 않고 이름만 알린다. `url`이 있으면 브라우저에서 받으시라고 함께 준다.
 - **`attachment_id`가 없는 재료**(2판에서 `attachment_id: null`)와 **1판 재료**(경로 문자열)는 이름만 알리고, 그 폴더의 `course-materials` 자료에서 찾게 한다.
 - **과정 전체 자료:** 강사가 준비한 과정 전체 자료는 그 폴더의 `course-materials` 자료(zip)에 있다. `list_items`에서 찾아 그 자료 주소를 주고, 브라우저에서 받아 공부 폴더에 풀게 한다.
 
